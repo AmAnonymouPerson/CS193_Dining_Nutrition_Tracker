@@ -1,5 +1,4 @@
 import com.google.gson.Gson;
-
 import java.time.LocalDate;
 import java.io.IOException;
 import java.net.http.HttpRequest;
@@ -8,12 +7,16 @@ import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) throws IOException, InterruptedException {
         Scanner scanner = new Scanner(System.in);
         String[] locations = {"Earhart", "Ford", "Hillenbrand", "Wiley", "Windsor"};
+        ArrayList<String> allergensList = new ArrayList<>(Arrays.asList("Coconut", "Eggs", "Fish", "Gluten", "Milk",
+                "Peanuts", "Sesame", "Shellfish", "Soy", "Tree Nuts", "Not Vegetarian", "Not Vegan", "Wheat"));
+        ArrayList<String> userAllergens = new ArrayList<>();
 
         String locationName = selectLocation(scanner, locations);
 
@@ -45,8 +48,8 @@ public class Main {
                 System.out.println("No Open Meals");
             } else {
                 Meal meal = selectMeal(scanner, location);
-
-                meal.printMenu();
+                meal.updateAllItemAllergens();
+                meal.printMenu(userAllergens);
                 ItemList itemList = new ItemList();
                 while (true) {
                     System.out.println("Type 'options' to see options.");
@@ -61,10 +64,13 @@ public class Main {
                             System.out.println("Type 'nutrition' to show your meal's nutrition.");
                             System.out.println("Type 'remove' to remove an item from your meal.");
                             System.out.println("Type 'servings' to change the servings of an item in your meal.");
+                            System.out.println("Type 'add allergen' to add an allergen to the filter.");
+                            System.out.println("Type 'remove allergen' to remove an allergen from the filter.");
+                            System.out.println("Type 'allergens' to see list of current allergens filtered for.");
                             //System.out.println("Type 'back' to go back to selecting a meal");
                         }
                         case "print" -> {
-                            meal.printMenu();
+                            meal.printMenu(userAllergens);
                         }
                         case "exit" -> {
                             return;
@@ -84,6 +90,20 @@ public class Main {
                             }
                         } case "add" -> {
                             Item item = selectItem(scanner, meal);
+                            ArrayList<Allergen> allergenViolations = new ArrayList<>();
+                            boolean noAllergenInfo = false;
+                            try {
+                                allergenViolations = item.getAllergenViolations(userAllergens);
+                            } catch (NoAllergenData e) {
+                                noAllergenInfo = true;
+                            }
+                            if (noAllergenInfo || !allergenViolations.isEmpty()) {
+                                try {
+                                    verifyUserDecisionAllergicItem(scanner, allergenViolations);
+                                } catch (UserChangesDecision e) {
+                                    continue;
+                                }
+                            }
                             try {
                                 item.updateItem(parser, client);
                                 if (item.Nutrition == null) {
@@ -111,6 +131,10 @@ public class Main {
                             itemList.itemEntries.remove(i);
                         }
                         case "servings" -> {
+                            if (itemList.itemEntries.isEmpty()) {
+                                System.out.println("No items added yet.");
+                                continue;
+                            }
                             int i = selectItemEntryIndex(scanner, itemList);
                             ItemEntry itemEntry = itemList.itemEntries.get(i);
                             itemEntry.servings = selectServings(scanner, itemEntry.item);
@@ -121,6 +145,36 @@ public class Main {
                         }
                         case "meal" -> {
                             itemList.printList();
+                        }
+                        case "allergens" -> {
+                            if (userAllergens.isEmpty()) {
+                                System.out.println("Nothing added yet");
+                                continue;
+                            }
+                            for (int i = 0; i < userAllergens.size(); i++) {
+                                System.out.println((i + 1) + ": " + userAllergens.get(i));
+                            }
+                        }
+                        case "add allergen" -> {
+                            if (allergensList.isEmpty()) {
+                                System.out.println("No allergens available to choose from.");
+                                continue;
+                            }
+                            int i = selectAllergenIndex(scanner, allergensList);
+                            if (userAllergens.contains(allergensList.get(i))) {
+                                System.out.println("Allergen already added.");
+                            } else {
+                                userAllergens.add(allergensList.get(i));
+                            }
+                        }
+                        case "remove allergen" -> {
+                            if (userAllergens.isEmpty()) {
+                                System.out.println("No allergens available to choose from.");
+                                continue;
+                            }
+                            int i = selectAllergenIndex(scanner, userAllergens);
+                            userAllergens.remove(i);
+                            System.out.println("Allergen removed.");
                         }
                         default -> {
                             System.out.println("Unrecognized command");
@@ -208,11 +262,17 @@ public class Main {
             System.out.println("Type the amount of servings you'd want.");
             String userInput = scanner.nextLine();
             try {
-                return Double.parseDouble(userInput);
+                double servings = Double.parseDouble(userInput);
+                if (servings <= 0 || !Double.isFinite(servings)) {
+                    throw new IllegalArgumentException();
+                }
+                return servings;
             } catch (NumberFormatException e) {
                 System.out.println("Not a number.");
             } catch (NullPointerException e) {
                 System.out.println("Enter a number.");
+            } catch (IllegalArgumentException e) {
+                System.out.println("Invalid number.");
             }
         }
     }
@@ -220,11 +280,11 @@ public class Main {
         ArrayList<ItemEntry> itemEntries = itemList.itemEntries;
         while (true) {
             itemList.printList();
-            System.out.println("Type a number corresponding to the item you want to remove");
+            System.out.println("Type a number corresponding to the item you want to select");
             String userInput = scanner.nextLine();
             try {
-                int i = Integer.parseInt(userInput);
-                ItemEntry itemEntry = itemEntries.get(i - 1);
+                int i = Integer.parseInt(userInput) - 1;
+                ItemEntry itemEntry = itemEntries.get(i);
                 return i;
             } catch (NumberFormatException e) {
                 System.out.println("Not a number");
@@ -234,6 +294,66 @@ public class Main {
                 System.out.println("Invalid Index");
             }
         }
-
     }
+    public static int selectAllergenIndex(Scanner scanner, ArrayList<String> allergens) {
+        while (true) {
+            for (int i = 0; i < allergens.size(); i++) {
+                System.out.println((i + 1) + ": " + allergens.get(i));
+            }
+            String userInput = scanner.nextLine();
+            try {
+                int i = Integer.parseInt(userInput) - 1;
+                String allergen = allergens.get(i);
+                return i;
+            } catch (NumberFormatException e) {
+                System.out.println("Not a number");
+            } catch (NullPointerException f) {
+                System.out.println("Enter a number");
+            } catch (IndexOutOfBoundsException g) {
+                System.out.println("Invalid Index");
+            }
+        }
+    }
+    public static void verifyUserDecisionAllergicItem(Scanner scanner, ArrayList<Allergen> allergenViolations) throws UserChangesDecision {
+        ArrayList<String> incompleteInfo = new ArrayList<>();
+        ArrayList<String> completeInfo = new ArrayList<>();
+        if (allergenViolations.isEmpty()) {
+            System.out.println("This item has no allergen information.");
+        } else {
+            for (int i = 0; i < allergenViolations.size() - 1; i++) {
+                Allergen allergen = allergenViolations.get(i);
+                if (allergen.Value == null) {
+                    incompleteInfo.add(allergen.Name);
+                } else {
+                    completeInfo.add(allergen.Name);
+                }
+            }
+            if (!incompleteInfo.isEmpty()) {
+                System.out.print("Incomplete allergen info information for: ");
+                String line = incompleteInfo.getFirst();
+                for (int i = 1; i < incompleteInfo.size(); i++) {
+                    line += ", " + incompleteInfo.get(i);
+                }
+                System.out.println(line);
+            }
+            if (!completeInfo.isEmpty()) {
+                System.out.print("This Item has the allergens: ");
+                String line = completeInfo.getFirst();
+                for (int i = 1; i < completeInfo.size(); i++) {
+                    line += ", " + completeInfo.get(i);
+                }
+                System.out.println(line);
+            }
+        }
+        while (true) {
+            System.out.println("Are you sure you want to add this item? [y,n]");
+            String userInput = scanner.nextLine();
+            if (userInput.equalsIgnoreCase("y")) {
+                return;
+            } else if (userInput.equalsIgnoreCase("n")) {
+                throw new UserChangesDecision();
+            }
+        }
+    }
+
 }

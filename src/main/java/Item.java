@@ -51,4 +51,37 @@ public class Item {
         }
         return null;
     }
+    public void updateAllergens() {
+        if (this.Allergens == null) {
+            return;
+        }
+        for (Allergen allergen : this.Allergens) {
+            if (allergen.Name.equalsIgnoreCase("Vegetarian") ||
+                    allergen.Name.equalsIgnoreCase("Vegan")) {
+                allergen.Name = "Not " + allergen.Name;
+                if (allergen.Value != null) {
+                    allergen.Value = !allergen.Value;
+                }
+            }
+        }
+    }
+    public ArrayList<Allergen> getAllergenViolations(ArrayList<String> allergens) throws NoAllergenData {
+        ArrayList<Allergen> violations = new ArrayList<>();
+        if (this.Allergens == null || this.Allergens.isEmpty()) {
+            throw new NoAllergenData();
+        }
+        if (allergens.isEmpty()) {
+            return violations;
+        }
+        for (String userAllergen : allergens) {
+            for (Allergen itemAllergen : this.Allergens) {
+                if (itemAllergen.matchesName(userAllergen)) {
+                    if (itemAllergen.Value != false) {
+                        violations.add(itemAllergen);
+                    }
+                }
+            }
+        }
+        return violations;
+    }
 }

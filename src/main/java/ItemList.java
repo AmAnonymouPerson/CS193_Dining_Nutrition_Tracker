@@ -4,6 +4,9 @@ public class ItemList {
     ArrayList<ItemEntry> itemEntries = new ArrayList<>();
     ArrayList<Nutrient> nutrients = new ArrayList<>();
     public void addItem(Item item, double servings, String servingSize) {
+        if (item == null) {
+            return;
+        }
         ItemEntry itemEntry = new ItemEntry(item, servings, servingSize);
         itemEntries.add(itemEntry);
     }

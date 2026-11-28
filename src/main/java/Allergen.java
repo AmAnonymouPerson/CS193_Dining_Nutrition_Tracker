@@ -1,7 +1,10 @@
 public class Allergen {
     String Name;
-    boolean Value;
+    Boolean Value;
     public String toString() {
         return Name + ", " + Value;
+    }
+    public boolean matchesName(String name) {
+        return name.equalsIgnoreCase(this.Name);
     }
 }
