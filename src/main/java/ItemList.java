@@ -1,9 +1,23 @@
 import java.util.ArrayList;
+import java.util.List;
 
 public class ItemList {
     ArrayList<ItemEntry> itemEntries = new ArrayList<>();
-    ArrayList<Nutrient> nutrients = new ArrayList<>();
-    ArrayList<Integer> nutritionIncompleteEntries = new ArrayList<>();
+    ArrayList<AggregateNutrient> aggregateNutrients = new ArrayList<>(List.of(
+            new AggregateNutrient("Calories"),
+            new AggregateNutrient("Total fat"),
+            new AggregateNutrient("Saturated fat"),
+            new AggregateNutrient("Cholesterol"),
+            new AggregateNutrient("Sodium"),
+            new AggregateNutrient("Total Carbohydrate"),
+            new AggregateNutrient("Sugar"),
+            new AggregateNutrient("Added Sugar"),
+            new AggregateNutrient("Dietary Fiber"),
+            new AggregateNutrient("Protein"),
+            new AggregateNutrient("Calcium"),
+            new AggregateNutrient("Iron")
+    ));
+    ArrayList<Integer> noNutritionEntries = new ArrayList<>();
     public void addItem(Item item, double servings, String servingSize) {
         if (item == null) {
             return;
@@ -12,33 +26,31 @@ public class ItemList {
         itemEntries.add(itemEntry);
     }
     public void updateCalculations() {
-        nutrients.clear();
-        nutritionIncompleteEntries.clear();
+        noNutritionEntries.clear();
+        for (AggregateNutrient aggregateNutrient : aggregateNutrients) {
+            aggregateNutrient.reset();
+        }
         for (int i = 0; i < itemEntries.size(); i++) {
             ItemEntry itemEntry = itemEntries.get(i);
             Item item = itemEntry.item;
             if (item.Nutrition == null) {
-                item.NutritionReady = false;
-                nutritionIncompleteEntries.add(i + 1);
+                noNutritionEntries.add(i + 1);
                 continue;
             }
-            for (int j = 0; j < item.Nutrition.size(); j++) {
-                Nutrient itemNutrient = item.Nutrition.get(j);
-                if (!nutrients.contains(itemNutrient)) {
-                    nutrients.add(new Nutrient(itemNutrient.Name));
-                }
-                for (int k = 0; k < nutrients.size(); k++) {
-                    Nutrient listNutrient = nutrients.get(k);
-                    if (itemNutrient.equals(listNutrient)) {
-                        if (itemNutrient.Value != null) {
-                            listNutrient.Value += (itemEntry.servings * itemNutrient.Value);
-                            break;
-                        } else {
-                            itemNutrient.nutritionReady = false;
-                            itemNutrient.incompleteItemList.add(i + 1);
-                        }
+            for (int j = 0; j < aggregateNutrients.size(); j++) {
+                AggregateNutrient aggregateNutrient = aggregateNutrients.get(j);
+                int index = item.Nutrition.indexOf(aggregateNutrient);
+                if (index == -1) {
+                    aggregateNutrient.markIncomplete(i + 1);
+                } else {
+                    Nutrient itemNutrient = item.Nutrition.get(index);
+                    if (itemNutrient.Value != null) {
+                        aggregateNutrient.Value += (itemEntry.servings * itemNutrient.Value);
+                    } else {
+                        aggregateNutrient.markIncomplete(i + 1);
                     }
                 }
+
             }
         }
     }
@@ -56,28 +68,28 @@ public class ItemList {
         }
     }
     public void printListNutrition() {
-        if (nutrients.isEmpty()) {
+        if (itemEntries.isEmpty()) {
             System.out.println("Nothing so far.");
+            return;
         }
-        for (int i = 0; i < nutrients.size(); i++) {
-            Nutrient nutrient = nutrients.get(i);
-            nutrient.updateLabelValue();
-            System.out.println(nutrient.Name + ": " + String.format("%.2f", nutrient.Value) +
-                    " (" + nutrient.LabelValue + ")");
-            if (!nutrient.nutritionReady) {
+        for (int i = 0; i < aggregateNutrients.size(); i++) {
+            AggregateNutrient aggregateNutrient = aggregateNutrients.get(i);
+            System.out.println(aggregateNutrient.Name + ": " + String.format("%.2f", aggregateNutrient.Value) +
+                    " (" + aggregateNutrient.LabelValue + ")");
+            if (!aggregateNutrient.nutritionReady) {
                 System.out.print("(^) No nutritional value for items: ");
-                String line = String.valueOf(nutrient.incompleteItemList.getFirst());
-                for (int j = 1; j < nutrient.incompleteItemList.size(); j++) {
-                    line += ", " + nutrient.incompleteItemList.get(j);
+                String line = String.valueOf(aggregateNutrient.incompleteItemList.getFirst());
+                for (int j = 1; j < aggregateNutrient.incompleteItemList.size(); j++) {
+                    line += ", " + aggregateNutrient.incompleteItemList.get(j);
                 }
                 System.out.println(line);
             }
         }
-        if (!nutritionIncompleteEntries.isEmpty()) {
+        if (!noNutritionEntries.isEmpty()) {
             System.out.print("These items had no nutritional information at all: ");
-            String line = String.valueOf(nutritionIncompleteEntries.getFirst());
-            for (int j = 1; j < nutritionIncompleteEntries.size(); j++) {
-                line += ", " + nutritionIncompleteEntries.get(j);
+            String line = String.valueOf(noNutritionEntries.getFirst());
+            for (int j = 1; j < noNutritionEntries.size(); j++) {
+                line += ", " + noNutritionEntries.get(j);
             }
             System.out.println(line);
         }

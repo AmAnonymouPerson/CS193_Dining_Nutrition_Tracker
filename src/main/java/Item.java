@@ -51,7 +51,7 @@ public class Item {
             }
 
         }
-        return "No serving size";
+        return null;
     }
     public void updateAllergens() {
         if (this.Allergens == null) {

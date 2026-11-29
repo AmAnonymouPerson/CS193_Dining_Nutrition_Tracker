@@ -6,15 +6,8 @@ public class Nutrient {
     String LabelValue;
     String DailyValue;
     Integer Ordinal;
-    boolean nutritionReady = true;
-    ArrayList<Integer> incompleteItemList = new ArrayList<>();
     public String toString() {
         return Name + ", " + Value + ", " + LabelValue + ", " + DailyValue + ", " + Ordinal;
-    }
-    public Nutrient (String Name) {
-        this.Name = Name;
-        this.Value = 0.0;
-        this.updateLabelValue();
     }
     public boolean equals(Object o) {
         if (o instanceof Nutrient n) {
