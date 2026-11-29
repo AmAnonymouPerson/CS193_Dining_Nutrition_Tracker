@@ -28,7 +28,7 @@ public class Meal {
                     if (!allergenViolations.isEmpty()) {
                         boolean clearViolation = false;
                         for (Allergen allergen : allergenViolations) {
-                            if (allergen.Value == true) {
+                            if (allergen.Value != null && allergen.Value == true) {
                                 clearViolation = true;
                                 break;
                             }

@@ -3,6 +3,7 @@ import java.util.ArrayList;
 public class ItemList {
     ArrayList<ItemEntry> itemEntries = new ArrayList<>();
     ArrayList<Nutrient> nutrients = new ArrayList<>();
+    ArrayList<Integer> nutritionIncompleteEntries = new ArrayList<>();
     public void addItem(Item item, double servings, String servingSize) {
         if (item == null) {
             return;
@@ -12,10 +13,13 @@ public class ItemList {
     }
     public void updateCalculations() {
         nutrients.clear();
+        nutritionIncompleteEntries.clear();
         for (int i = 0; i < itemEntries.size(); i++) {
             ItemEntry itemEntry = itemEntries.get(i);
             Item item = itemEntry.item;
             if (item.Nutrition == null) {
+                item.NutritionReady = false;
+                nutritionIncompleteEntries.add(i + 1);
                 continue;
             }
             for (int j = 0; j < item.Nutrition.size(); j++) {
@@ -29,6 +33,9 @@ public class ItemList {
                         if (itemNutrient.Value != null) {
                             listNutrient.Value += (itemEntry.servings * itemNutrient.Value);
                             break;
+                        } else {
+                            itemNutrient.nutritionReady = false;
+                            itemNutrient.incompleteItemList.add(i + 1);
                         }
                     }
                 }
@@ -54,9 +61,25 @@ public class ItemList {
         }
         for (int i = 0; i < nutrients.size(); i++) {
             Nutrient nutrient = nutrients.get(i);
-            nutrient.updateLabel();
+            nutrient.updateLabelValue();
             System.out.println(nutrient.Name + ": " + String.format("%.2f", nutrient.Value) +
                     " (" + nutrient.LabelValue + ")");
+            if (!nutrient.nutritionReady) {
+                System.out.print("(^) No nutritional value for items: ");
+                String line = String.valueOf(nutrient.incompleteItemList.getFirst());
+                for (int j = 1; j < nutrient.incompleteItemList.size(); j++) {
+                    line += ", " + nutrient.incompleteItemList.get(j);
+                }
+                System.out.println(line);
+            }
+        }
+        if (!nutritionIncompleteEntries.isEmpty()) {
+            System.out.print("These items had no nutritional information at all: ");
+            String line = String.valueOf(nutritionIncompleteEntries.getFirst());
+            for (int j = 1; j < nutritionIncompleteEntries.size(); j++) {
+                line += ", " + nutritionIncompleteEntries.get(j);
+            }
+            System.out.println(line);
         }
     }
 

@@ -72,9 +72,7 @@ public class Main {
                         case "print" -> {
                             meal.printMenu(userAllergens);
                         }
-                        case "exit" -> {
-                            return;
-                        } case "view" -> {
+                        case "view" -> {
                             Item item = selectItem(scanner, meal);
                             try {
                                 item.updateItem(parser, client);
@@ -176,12 +174,13 @@ public class Main {
                             userAllergens.remove(i);
                             System.out.println("Allergen removed.");
                         }
+                        case "exit" -> {
+                            return;
+                        }
                         default -> {
                             System.out.println("Unrecognized command");
                         }
                     }
-
-                    //Change it so that it breaks only when the user enters exit.
                 }
             }
         } else {
@@ -320,7 +319,7 @@ public class Main {
         if (allergenViolations.isEmpty()) {
             System.out.println("This item has no allergen information.");
         } else {
-            for (int i = 0; i < allergenViolations.size() - 1; i++) {
+            for (int i = 0; i < allergenViolations.size(); i++) {
                 Allergen allergen = allergenViolations.get(i);
                 if (allergen.Value == null) {
                     incompleteInfo.add(allergen.Name);

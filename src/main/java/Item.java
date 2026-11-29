@@ -1,5 +1,4 @@
 import com.google.gson.Gson;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -44,12 +43,15 @@ public class Item {
         }
     }
     public String getServingSize() {
-        for (Nutrient nutrient : Nutrition) {
-            if (nutrient.Name.equalsIgnoreCase("Serving Size")) {
-                return nutrient.LabelValue;
+        if (this.Nutrition != null) {
+            for (Nutrient nutrient : Nutrition) {
+                if (nutrient.Name.equalsIgnoreCase("Serving Size")) {
+                    return nutrient.LabelValue;
+                }
             }
+
         }
-        return null;
+        return "No serving size";
     }
     public void updateAllergens() {
         if (this.Allergens == null) {
@@ -67,16 +69,16 @@ public class Item {
     }
     public ArrayList<Allergen> getAllergenViolations(ArrayList<String> allergens) throws NoAllergenData {
         ArrayList<Allergen> violations = new ArrayList<>();
-        if (this.Allergens == null || this.Allergens.isEmpty()) {
-            throw new NoAllergenData();
-        }
         if (allergens.isEmpty()) {
             return violations;
+        }
+        if (this.Allergens == null || this.Allergens.isEmpty()) {
+            throw new NoAllergenData();
         }
         for (String userAllergen : allergens) {
             for (Allergen itemAllergen : this.Allergens) {
                 if (itemAllergen.matchesName(userAllergen)) {
-                    if (itemAllergen.Value != false) {
+                    if (itemAllergen.Value == null || itemAllergen.Value == true) {
                         violations.add(itemAllergen);
                     }
                 }
