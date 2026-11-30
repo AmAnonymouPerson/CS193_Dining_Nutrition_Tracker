@@ -87,6 +87,9 @@ public class ItemList {
                 System.out.println(line);
             }
         }
+        printNoNutritionItemList();
+    }
+    public void printNoNutritionItemList() {
         if (!noNutritionEntries.isEmpty()) {
             System.out.print("These items had no nutritional information at all: ");
             String line = String.valueOf(noNutritionEntries.getFirst());

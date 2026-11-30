@@ -9,14 +9,24 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Scanner;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         String[] locations = {"Earhart", "Ford", "Hillenbrand", "Wiley", "Windsor"};
+
         ArrayList<String> allergensList = new ArrayList<>(Arrays.asList("Coconut", "Eggs", "Fish", "Gluten", "Milk",
                 "Peanuts", "Sesame", "Shellfish", "Soy", "Tree Nuts", "Not Vegetarian", "Not Vegan", "Wheat"));
         ArrayList<String> userAllergens = new ArrayList<>();
+
+        ArrayList<NutritionGoal> nutritionGoals =
+                new ArrayList<>(List.of(
+                        new NutritionGoal("Calories"),
+                        new NutritionGoal("Protein"),
+                        new NutritionGoal("Total Carbohydrate"),
+                        new NutritionGoal("Total fat")
+                ));
 
         String locationName = selectLocation(scanner, locations);
 
@@ -67,6 +77,10 @@ public class Main {
                             System.out.println("Type 'add allergen' to add an allergen to the filter.");
                             System.out.println("Type 'remove allergen' to remove an allergen from the filter.");
                             System.out.println("Type 'allergens' to see list of current allergens filtered for.");
+                            System.out.println("Type 'set goal' to set or update a nutritional goal.");
+                            System.out.println("Type 'remove goal' to remove a nutritional goal.");
+                            System.out.println("Type 'goals' to view your current nutritional goals.");
+                            System.out.println("Type 'compare' to compare your meal's nutrition against your goals.");
                         }
                         case "print" -> {
                             meal.printMenu(userAllergens);
@@ -86,7 +100,8 @@ public class Main {
                                 Thread.currentThread().interrupt();
                                 System.out.println("Interrupted");
                             }
-                        } case "add" -> {
+                        }
+                        case "add" -> {
                             Item item = selectItem(scanner, meal);
                             ArrayList<Allergen> allergenViolations = new ArrayList<>();
                             boolean noAllergenInfo = false;
@@ -170,6 +185,31 @@ public class Main {
                             int i = selectAllergenIndex(scanner, userAllergens);
                             userAllergens.remove(i);
                             System.out.println("Allergen removed.");
+                        }
+                        case "set goal" -> {
+                            NutritionGoal goal = selectGoal(scanner, nutritionGoals);
+                            goal.setValue(selectValue(scanner, goal));
+                        }
+                        case "remove goal" -> {
+                            NutritionGoal goal = selectGoal(scanner, nutritionGoals);
+                            goal.setValue(null);
+                        }
+                        case "goals" -> {
+                            printNutritionGoals(nutritionGoals);
+                        }
+                        case "compare" -> {
+                            itemList.updateCalculations();
+                            ArrayList<AggregateNutrient> aggregateNutrients = itemList.aggregateNutrients;
+                            for (int i = 0; i < nutritionGoals.size(); i++) {
+                                NutritionGoal goal = nutritionGoals.get(i);
+                                for (int j = 0; j < aggregateNutrients.size(); j++) {
+                                    AggregateNutrient aggregateNutrient = aggregateNutrients.get(j);
+                                    if (aggregateNutrient.Name.equalsIgnoreCase(goal.Name)) {
+                                        goal.compareGoals(aggregateNutrient);
+                                    }
+                                }
+                            }
+                            itemList.printNoNutritionItemList();
                         }
                         case "exit" -> {
                             return;
@@ -269,6 +309,45 @@ public class Main {
             } catch (IllegalArgumentException e) {
                 System.out.println("Invalid number.");
             }
+        }
+    }
+    public static double selectValue(Scanner scanner, NutritionGoal goal) {
+        while (true) {
+            System.out.println("Enter your target value for " + goal.Name + ".");
+            String userInput = scanner.nextLine();
+            try {
+                double value = Double.parseDouble(userInput);
+                if (value <= 0 || !Double.isFinite(value)) {
+                    throw new IllegalArgumentException();
+                }
+                return value;
+            } catch (NumberFormatException e) {
+                System.out.println("Not a number.");
+            } catch (NullPointerException e) {
+                System.out.println("Enter a number.");
+            } catch (IllegalArgumentException e) {
+                System.out.println("Invalid number.");
+            }
+        }
+    }
+    public static NutritionGoal selectGoal(Scanner scanner, ArrayList<NutritionGoal> nutritionGoals) {
+        printNutritionGoals(nutritionGoals);
+        while (true) {
+            System.out.println("Enter the number corresponding to the nutrient.");
+            String userInput = scanner.nextLine();
+            try {
+                return nutritionGoals.get(Integer.parseInt(userInput) - 1);
+            } catch (NumberFormatException e) {
+                System.out.println("Not a number.");
+            } catch (IndexOutOfBoundsException e) {
+                System.out.println("Invalid Index.");
+            }
+        }
+    }
+    private static void printNutritionGoals(ArrayList<NutritionGoal> nutritionGoals) {
+        for (int i = 0; i < nutritionGoals.size(); i++) {
+            NutritionGoal goal = nutritionGoals.get(i);
+            System.out.println((i + 1) + ": " + goal.Name + ": " + (goal.Value == null ? "Not set" : goal.Value));
         }
     }
     public static int selectItemEntryIndex(Scanner scanner, ItemList itemList) {
