@@ -1,12 +1,12 @@
 # CS193_Dining_Nutrition_Tracker
 
-A Java command-line application that helps students at Purdue explore dining hall menus, filter foods based on dietary restrictions and allergies, plan meals, calculate nutritional totals based on serving quantities, and compare those totals against personal meal goals.
+A Java based command-line application that helps people at Purdue look at dining hall menus, filter foods based on dietary restrictions and allergies, plan out meals, calculate nutritional totals of their meals, and compare those totals against personal, set nutrition targets.
 
 ## The Problem
 
-I wanted to be more conscious of what I was eating at Purdue, but found it difficult to keep track of my daily nutrient intake. Although Purdue's dining menus provide nutritional information for individual foods, manually looking up each item, adjusting for serving sizes, and adding the values together can be tedious.
+I wanted to be more conscious of whether I was being healthy with my meals, but couldn't easily track that macro nutrients I got every day. The Purdue Dining API could give that information but tracking it manually was very tedious. 
 
-This project aims to simplify that process for students like myself. It allows users to explore dining menus based on their dietary needs and preferences, put together a planned meal, and see its combined nutritional content without having to perform the calculations themselves.
+This project aims to simplify that process for people like myself. It allows users to explore dining menus based on their dietary needs and preferences, put together a planned meal, and see its combined nutrient content without having to perform those calculations themselves.
 
 ## Features
 
@@ -36,9 +36,9 @@ This project aims to simplify that process for students like myself. It allows u
 
 ### Design Decisions
 
-**Lazy loading and caching:** Initially, I considered requesting detailed nutritional information for every food in the selected menu. Most of that data would never be used, so I instead retrieve it only when the user needs it. Caching the result also avoids redundant API requests when the same item is viewed or added again.
+**Lazy loading and caching:** I was really happy with the way I handled retrieving item nutritional data. I was initially planing on API requests for every item in the menu but I found a way to only do so when the user needed that information while also avoiding redundant API requests. 
 
-**A predefined list of aggregate nutrients:** My original aggregation logic dynamically constructed a list of nutrients based on the selected items. After examining multiple API responses, I found consistent naming for the nutrients I wanted to track. I chose a predefined list of 12 nutrients to simplify the calculation logic and make it possible to detect missing nutrient entries, even when no selected item provides a value for them. The trade-off is that the list must be updated if the application needs to support additional nutrients or if the API's naming conventions change.
+**A predefined list of aggregate nutrients:** I ended up hard-coding certain pieces of data after much deliberation. One example was the aggregate nutrient array for the calculations. I initially had a dynamically growing aggregate nutrient array based on what was there in the item's nutrition array, but realizing that the naming was consistent across all the examples I looked at, I realized that hard-coding the initial aggregate nutrient array would make the code logic much simpler while still functioning the same. Its a tradeoff that I deemed worth the simplification.
 
 **Separating responsibilities:** `Item` represents food data from the API, while `ItemEntry` represents a food item selected by the user with its own serving quantity. Similarly, `AggregateNutrient` extends `Nutrient` with the additional state needed to track totals and incomplete information. These distinctions help keep the original item data separate from user-specific calculations. The post-MVP `NutritionGoal` class also keeps user-defined targets separate from the calculated totals and reuses the existing aggregation logic rather than maintaining a second set of totals.
 
@@ -263,17 +263,17 @@ Automated tests for synthetic malformed or partially missing API responses remai
 
 ### Originally planned post-MVP features
 
-- [x] Support fractional serving quantities — completed during MVP development.
-- [x] Compare meal totals against user-entered nutritional goals — completed after the MVP on `feature/nutrition-goals`, tested and merged into `main`.
+- [x] Support fractional serving quantities (completed during MVP development).
+- [x] Compare meal totals against user-entered nutritional goals (completed after the MVP on `feature/nutrition-goals`, tested and merged into `main`).
 - [ ] Recommend meals based on nutritional goals and food preferences.
 
 ### Longer-term improvements
 
 - [ ] Build a more intuitive graphical interface for meal planning and dietary filtering.
-- [ ] Add persistent meal history to support tracking nutrient intake over time.
-- [ ] Expand automated testing of incomplete and unusual API responses.
+- [ ] Add persistent meal history to support tracking nutrient intake over time instead of just one session.
+- [ ] Expand automated testing of incomplete API responses.
 
-The longer-term goal is to make the existing meal-planning functionality accessible through an interface that students can use intuitively, eventually helping them choose meals based on their preferences and nutritional targets.
+The long term goal is to make the existing meal-planning functionality accessible through a more intuitive, user friendly interface that anyone can use without much friction. Eventually, I think adding suggestions for meals based on the users goals would also be a helpful feature to provide. The current system is also session specific so making it so that information is tracked over time could also be really helpful for tracking progress.
 
 ## Design Documents
 
@@ -283,11 +283,9 @@ The longer-term goal is to make the existing meal-planning functionality accessi
 
 ## What I Learned
 
-One of the challenges I did not initially anticipate was maintaining readable code as the project grew. Changes that seemed straightforward sometimes affected other parts of the application, and returning to code after a day away was not always easy. This project taught me the importance of separating responsibilities, explaining non-obvious design decisions through comments, and testing existing behavior after changing an implementation. These practices made the project easier to understand and continue developing.
-
+One of the challenges I did not initially predict was keeping track of the code as more code kept piling up. At times, I'd look at certain sections, question why I did something a certain way, and then change the implementation only to discover that it broke something down the line. This project ended up showing me why maintaining readable code, preferring familiar coding logic, and using comments is so vital in professional environments because even when it was just myself, I kept losing track of what I was looking. 
 ## Demo
-
-[Video walkthrough ](https://drive.google.com/drive/folders/1cfn6XOoPH3X2wiV0knCrdnKT9eRI8MeF?usp=sharing)
+This link goes to a google drive with the [video walkthrough (4:00)](https://drive.google.com/drive/folders/1cfn6XOoPH3X2wiV0knCrdnKT9eRI8MeF?usp=sharing) 
 
 ## Author
 
