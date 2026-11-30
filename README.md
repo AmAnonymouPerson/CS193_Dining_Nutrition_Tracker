@@ -287,7 +287,7 @@ One of the challenges I did not initially anticipate was maintaining readable co
 
 ## Demo
 
-Video walkthrough: to be added after recording.
+[Video walkthrough ](https://drive.google.com/drive/folders/1cfn6XOoPH3X2wiV0knCrdnKT9eRI8MeF?usp=sharing)
 
 ## Author
 
