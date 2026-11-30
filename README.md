@@ -1,6 +1,6 @@
 # CS193_Dining_Nutrition_Tracker
 
-A Java command-line application that helps students at Purdue explore dining hall menus, filter foods based on dietary restrictions and allergies, plan meals, and calculate nutritional totals based on serving quantities.
+A Java command-line application that helps students at Purdue explore dining hall menus, filter foods based on dietary restrictions and allergies, plan meals, calculate nutritional totals based on serving quantities, and compare those totals against personal meal goals.
 
 ## The Problem
 
@@ -18,19 +18,21 @@ This project aims to simplify that process for students like myself. It allows u
 - Calculate totals for 12 nutrients, including calories, protein, carbohydrates, fat, fiber, sodium, calcium, and iron.
 - Identify missing individual nutrient values and items with no nutritional information at all.
 - Handle invalid input and failed network requests with appropriate messages.
+- Set, update, remove, and view personal meal targets for calories, protein, carbohydrates, and fat; compare current totals against those targets.
 
 ## How It Works
 
 1. **Menu retrieval:** The user selects a dining hall and date. The application sends an HTTP request to the Purdue Dining API and uses Gson to deserialize the JSON response into a hierarchy of `Location`, `Meal`, `Station`, and `Item` objects. The user then selects an available meal session.
-2. **Command loop:** After displaying the selected menu, the application accepts commands to inspect foods, manage dietary restrictions, build a planned meal, and calculate nutritional totals.
+2. **Command loop:** After displaying the selected menu, the application accepts commands to inspect foods, manage dietary restrictions, build a planned meal, calculate nutritional totals, and manage or compare nutritional goals.
 3. **Item retrieval and caching:** Detailed nutritional information is requested by item ID only when the user views or adds a food item. Successfully retrieved details are stored in the existing `Item` object and reused during the session.
 4. **Dietary filtering:** Known dietary conflicts are excluded when displaying the filtered menu. Foods with incomplete allergen information remain visible with warnings. Attempting to add a food item with a known conflict or unknown compatibility requires user confirmation.
 5. **Meal management:** `ItemEntry` objects associate selected food items with user-entered serving quantities. `ItemList` maintains the planned meal independently of the dining hall menu.
-6. **Nutritional aggregation:** When the user requests totals, `ItemList` resets the aggregate values and recalculates them from the current meal entries. Each available nutrient value is multiplied by the corresponding serving quantity. Missing individual nutrients and entirely missing nutrition records are tracked and reported separately.
+6. **Nutritional aggregation:** When the user requests totals or compares goals, `ItemList` resets the aggregate values and recalculates them from the current meal entries. Each available nutrient value is multiplied by the corresponding serving quantity. Missing individual nutrients and entirely missing nutrition records are tracked and reported separately.
+7. **Nutritional goals:** Four `NutritionGoal` objects store optional meal targets for calories (kcal), protein, total carbohydrate, and total fat (g). The `compare` command recalculates the current meal using the existing aggregation logic, matches each configured goal to its corresponding nutrient by name, and displays the target, known total, percentage of target, and missing-data warnings.
 
 ### System Diagram
 
-![System flowchart showing menu retrieval, the command loop, dietary filtering, item retrieval, meal management, and nutritional aggregation](docs/system-diagram.png)
+![System flowchart showing menu retrieval, the command loop, dietary filtering, item retrieval, meal management, nutritional aggregation, and goal management and comparison](docs/System-diagram.png)
 
 ### Design Decisions
 
@@ -38,7 +40,7 @@ This project aims to simplify that process for students like myself. It allows u
 
 **A predefined list of aggregate nutrients:** My original aggregation logic dynamically constructed a list of nutrients based on the selected items. After examining multiple API responses, I found consistent naming for the nutrients I wanted to track. I chose a predefined list of 12 nutrients to simplify the calculation logic and make it possible to detect missing nutrient entries, even when no selected item provides a value for them. The trade-off is that the list must be updated if the application needs to support additional nutrients or if the API's naming conventions change.
 
-**Separating responsibilities:** `Item` represents food data from the API, while `ItemEntry` represents a food item selected by the user with its own serving quantity. Similarly, `AggregateNutrient` extends `Nutrient` with the additional state needed to track totals and incomplete information. These distinctions help keep the original item data separate from user-specific calculations.
+**Separating responsibilities:** `Item` represents food data from the API, while `ItemEntry` represents a food item selected by the user with its own serving quantity. Similarly, `AggregateNutrient` extends `Nutrient` with the additional state needed to track totals and incomplete information. These distinctions help keep the original item data separate from user-specific calculations. The post-MVP `NutritionGoal` class also keeps user-defined targets separate from the calculated totals and reuses the existing aggregation logic rather than maintaining a second set of totals.
 
 ## Tech Stack
 
@@ -76,6 +78,7 @@ Key classes:
 | `ItemEntry` | A selected food and its serving quantity |
 | `ItemList` | Planned meal management, nutritional calculations, and reporting |
 | `AggregateNutrient` | Nutrient totals and tracking of incomplete values |
+| `NutritionGoal` | Optional user-defined target and comparison with the matching aggregate nutrient |
 
 ## Setup and Installation
 
@@ -127,7 +130,7 @@ Maven should also report that it is using Java 23.
 
 ## Usage
 
-When the application starts, select a dining hall, enter a date in `yyyy-MM-dd` format, and select an available meal session. The program then displays the menu, organized by station. Each food is identified by a station letter and item number (for example, `a2`). The program also gives these instructions to the user already. 
+When the application starts, select a dining hall, enter a date in `yyyy-MM-dd` format, and select an available meal session. The program then displays the menu, organized by station. Each food is identified by a station letter and item number (for example, `a2`). The program also gives these instructions to the user already.
 
 | Command | Description |
 | --- | --- |
@@ -142,13 +145,17 @@ When the application starts, select a dining hall, enter a date in `yyyy-MM-dd` 
 | `add allergen` | Add an allergen or dietary restriction to the active filters. |
 | `remove allergen` | Remove an active dietary restriction. |
 | `allergens` | Display active dietary restrictions. |
+| `set goal` | Select one of four supported nutrients and set or replace a positive, finite target. |
+| `remove goal` | Clear the selected nutrient target. |
+| `goals` | List current targets, including unset goals. |
+| `compare` | Recalculate meal totals and display comparisons for set targets, with missing-data warnings. |
 | `exit` | Close the application. |
 
 Serving quantities are multiples of the serving size reported by the API. For example, if a food item has a serving size of `1/2 Cup`, entering `2` represents one cup and entering `0.5` represents a quarter cup.
 
 ### Example Usage
 
-The following example is based on a manual test using Ford's dinner menu on November 29, 2026. Menu contents, item identifiers, and nutrition values may vary for different days. 
+The following example is based on a manual test using Ford's dinner menu on November 29, 2026. Menu contents, item identifiers, and nutrition values may vary for different days.
 
 After selecting the meal session, the following inputs add a serving of Jasmine Rice and an entry for the Salad Bar, which had no nutritional information during testing and API response inspection:
 
@@ -181,6 +188,36 @@ These items had no nutritional information at all: 2
 
 The calculated values represent the available nutrition data, not necessarily the entire meal. The warning identifies the second entry as missing from the calculations.
 
+### Nutrition Goals Example (Post-MVP)
+
+In a separate manual test, with a fresh meal from the same menu, the following commands set calorie and protein targets and compare them against one serving of Jasmine Rice without first running `nutrition`:
+
+```text
+set goal
+1
+200
+set goal
+2
+5
+add
+c3
+1
+compare
+```
+
+The comparison output was:
+
+```text
+Calories: 200.00 kcal
+Meal total amount: 102.06 kcal
+Percentage of target: 51.03% (Below target)
+Protein: 5.00 g
+Meal total amount: 2.27 g
+Percentage of target: 45.36% (Below target)
+```
+
+Use `servings` to adjust a meal entry and `compare` again to see updated results. Targets are numerical meal references, not recommended daily intakes or upper/lower limits. When missing-data warnings appear, the displayed percentages are based only on known values.
+
 ## Testing
 
 The MVP was manually tested against actual Purdue dining menus. Tests covered:
@@ -192,7 +229,14 @@ The MVP was manually tested against actual Purdue dining menus. Tests covered:
 - Initial network failure by disconnecting from the internet and confirming that the application exits with an error message rather than a stack trace.
 - Regression testing of nutrition retrieval and aggregation after refactoring the missing-data checks.
 
-Automated tests for synthetic malformed or partially missing API responses remain an opportunity for future improvement.
+The nutrition-goals feature was implemented on `feature/nutrition-goals`, manually tested, and merged into `main`. Testing covered:
+
+- Initially unset goals, multiple targets, invalid nutrient indices and invalid target values.
+- Empty-meal comparisons, recalculation without first running `nutrition`, serving changes, and percentages above 100%.
+- Replacement and removal of targets, and warnings for items with no nutrition information.
+- Regression checks of all 12 meal totals, removal of missing-data entries, and allergen filtering and cancellation.
+
+Automated tests for synthetic malformed or partially missing API responses remain an opportunity for future improvement. Missing individual nutrient values in goal comparisons have not been separately runtime-tested.
 
 ## Limitations
 
@@ -200,8 +244,9 @@ Automated tests for synthetic malformed or partially missing API responses remai
 - Nutrition totals use available nutrient values only. Missing data is flagged and not estimated. A displayed zero is not proof that an incompletely documented meal contains none of that nutrient.
 - Allergen and dietary filters are based on published information and cannot guarantee that a food is safe for someone with an allergy, including risks of cross-contact. Users with allergies should verify information with dining staff, especially for items that don't have that information available through the Dining API.
 - A default quantity of one is used when the API does not provide a serving size, so the actual portion represented may be uncertain.
-- The current application is terminal-based. Planned meals, restrictions, and cached item data are held in memory and are not saved between sessions.
+- The current application is terminal-based. Planned meals, restrictions, nutritional goals, and cached item data are held in memory and are not saved between sessions.
 - Only the 12 predefined aggregate nutrients are included in meal totals.
+- Goal comparisons support four nutrients and positive finite targets. They report percentages of known totals and warn about missing data; they do not recommend target values or distinguish minimum from maximum goals. When nutrition is incomplete, a below-target status may change if missing values become available.
 
 ## Roadmap
 
@@ -219,7 +264,7 @@ Automated tests for synthetic malformed or partially missing API responses remai
 ### Originally planned post-MVP features
 
 - [x] Support fractional serving quantities — completed during MVP development.
-- [ ] Compare meal totals against user-entered nutritional goals — selected for the next feature branch.
+- [x] Compare meal totals against user-entered nutritional goals — completed after the MVP on `feature/nutrition-goals`, tested and merged into `main`.
 - [ ] Recommend meals based on nutritional goals and food preferences.
 
 ### Longer-term improvements
@@ -233,7 +278,8 @@ The longer-term goal is to make the existing meal-planning functionality accessi
 ## Design Documents
 
 - [Eisenhower Matrix](docs/eisenhower-matrix.pdf)
-- [System Diagram](docs/system-diagram.png)
+- [System Diagram (PNG)](docs/System-diagram.png)
+- [Editable System Diagram (draw.io)](docs/System-diagram.drawio)
 
 ## What I Learned
 
