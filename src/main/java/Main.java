@@ -11,7 +11,7 @@ import java.util.Arrays;
 import java.util.Scanner;
 
 public class Main {
-    public static void main(String[] args) throws IOException, InterruptedException {
+    public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         String[] locations = {"Earhart", "Ford", "Hillenbrand", "Wiley", "Windsor"};
         ArrayList<String> allergensList = new ArrayList<>(Arrays.asList("Coconut", "Eggs", "Fish", "Gluten", "Milk",
@@ -29,22 +29,22 @@ public class Main {
         builder.uri(URI.create(link));
         builder.GET();
         HttpRequest request = builder.build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response;
+        try {
+             response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
+            System.out.println("There was a connection issue." +
+                    " Double check your internet connection or try again later.");
+            return;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println("The thread running this application was requested to stop.");
+            return;
+        }
 
         if (response.statusCode() == 200) {
             Location location = parser.fromJson(response.body(), Location.class);
-            boolean oneOpenMeal = false;
-            if (location.Meals != null) {
-                for (int i = 0; i < location.Meals.size(); i++) {
-                    //Check for if a meal is null
-                    Meal meal = location.Meals.get(i);
-                    System.out.println((i + 1) + ": " + meal.Name + " (" + meal.Status + ")");
-                    if (meal.Status.equals("Open")) {
-                        oneOpenMeal = true;
-                    }
-                }
-            }
-            if (!oneOpenMeal) {
+            if (!location.printMenuOneOpenMeal()) {
                 System.out.println("No Open Meals");
             } else {
                 Meal meal = selectMeal(scanner, location);
@@ -67,7 +67,6 @@ public class Main {
                             System.out.println("Type 'add allergen' to add an allergen to the filter.");
                             System.out.println("Type 'remove allergen' to remove an allergen from the filter.");
                             System.out.println("Type 'allergens' to see list of current allergens filtered for.");
-                            //System.out.println("Type 'back' to go back to selecting a meal");
                         }
                         case "print" -> {
                             meal.printMenu(userAllergens);
@@ -76,7 +75,7 @@ public class Main {
                             Item item = selectItem(scanner, meal);
                             try {
                                 item.updateItem(parser, client);
-                                if (item.Nutrition == null) {
+                                if (!item.hasNutritionData()) {
                                     System.out.println("No nutrition data.");
                                 } else {
                                     item.printNutritionData();
@@ -84,6 +83,7 @@ public class Main {
                             } catch (IOException e) {
                                 System.out.println("IO exception. There was a network issue this time.");
                             } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
                                 System.out.println("Interrupted");
                             }
                         } case "add" -> {
@@ -104,20 +104,21 @@ public class Main {
                             }
                             try {
                                 item.updateItem(parser, client);
-                                if (item.Nutrition == null) {
+                                if (!item.hasNutritionData()) {
                                     System.out.println("No nutrition data. It will still be added to your meal.");
+                                }
+                                if (item.getServingSize() != null) {
+                                    double servings = selectServings(scanner, item);
+                                    itemList.addItem(item, servings, item.getServingSize());
+                                } else {
+                                    System.out.println("This item has incomplete serving size information");
+                                    itemList.addItem(item, 1, item.getServingSize());
                                 }
                             } catch (IOException e) {
                                 System.out.println("IO exception. There was a network issue this time.");
                             } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
                                 System.out.println("Interrupted");
-                            }
-                            if (item.getServingSize() != null) {
-                                double servings = selectServings(scanner, item);
-                                itemList.addItem(item, servings, item.getServingSize());
-                            } else {
-                                System.out.println("This item has incomplete serving size information");
-                                itemList.addItem(item, 1, item.getServingSize());
                             }
                         }
                         case "remove" -> {
@@ -154,10 +155,6 @@ public class Main {
                             }
                         }
                         case "add allergen" -> {
-                            if (allergensList.isEmpty()) {
-                                System.out.println("No allergens available to choose from.");
-                                continue;
-                            }
                             int i = selectAllergenIndex(scanner, allergensList);
                             if (userAllergens.contains(allergensList.get(i))) {
                                 System.out.println("Allergen already added.");
@@ -189,7 +186,6 @@ public class Main {
         scanner.close();
     }
     public static String selectLocation(Scanner scanner, String[] locations) {
-        //Possibly tidy up the user input flow
         for (int i = 0; i < locations.length; i++) {
             System.out.println((i + 1) + ": " + locations[i]);
         }
@@ -354,5 +350,4 @@ public class Main {
             }
         }
     }
-
 }

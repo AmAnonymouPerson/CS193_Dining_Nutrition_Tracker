@@ -11,11 +11,12 @@ public class Item {
     String Ingredients;
     String ID;
     String Name;
-    Boolean IsVegetarian;
-    Boolean NutritionReady;
     ArrayList<Allergen> Allergens;
     boolean isUpdated;
+    // Item nutrition info only pulled for from API when needed by the user.
+    // Stores info to reuse later for calculations.
     public void updateItem(Gson parser, HttpClient client) throws IOException, InterruptedException {
+        // Prevents multiple API requests when unnecessary.
         if (isUpdated) {
             return;
         }
@@ -53,11 +54,19 @@ public class Item {
         }
         return null;
     }
+    public boolean hasNutritionData() {
+        return Nutrition != null && !Nutrition.isEmpty();
+    }
     public void updateAllergens() {
         if (this.Allergens == null) {
             return;
         }
         for (Allergen allergen : this.Allergens) {
+            if (allergen == null || allergen.Name == null) {
+                continue;
+            }
+            // Standardize vegetarian and vegan entries so that true consistently
+            // means a violation of the user's dietary restrictions.
             if (allergen.Name.equalsIgnoreCase("Vegetarian") ||
                     allergen.Name.equalsIgnoreCase("Vegan")) {
                 allergen.Name = "Not " + allergen.Name;
@@ -76,12 +85,20 @@ public class Item {
             throw new NoAllergenData();
         }
         for (String userAllergen : allergens) {
-            for (Allergen itemAllergen : this.Allergens) {
-                if (itemAllergen.matchesName(userAllergen)) {
+            boolean matchFound = false;
+            for (Allergen itemAllergen : Allergens) {
+                if (itemAllergen != null && itemAllergen.matchesName(userAllergen)) {
                     if (itemAllergen.Value == null || itemAllergen.Value == true) {
                         violations.add(itemAllergen);
                     }
+                    matchFound = true;
+                    break;
                 }
+            }
+            // Catches items with no specific allergen entry for the user's allergens
+            // No data doesn't get treated as confirmation that it's compliant for the user.
+            if (!matchFound) {
+                violations.add(new Allergen(userAllergen));
             }
         }
         return violations;

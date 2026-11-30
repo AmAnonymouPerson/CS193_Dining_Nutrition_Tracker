@@ -3,6 +3,8 @@ import java.util.List;
 
 public class ItemList {
     ArrayList<ItemEntry> itemEntries = new ArrayList<>();
+    // Pre-written list of nutrients based on previously examined API requests for items.
+    // This is to better catch items without entries for nutrients and flag them as incomplete.
     ArrayList<AggregateNutrient> aggregateNutrients = new ArrayList<>(List.of(
             new AggregateNutrient("Calories"),
             new AggregateNutrient("Total fat"),
@@ -33,7 +35,7 @@ public class ItemList {
         for (int i = 0; i < itemEntries.size(); i++) {
             ItemEntry itemEntry = itemEntries.get(i);
             Item item = itemEntry.item;
-            if (item.Nutrition == null) {
+            if (!item.hasNutritionData()) {
                 noNutritionEntries.add(i + 1);
                 continue;
             }

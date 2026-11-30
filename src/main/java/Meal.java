@@ -1,13 +1,9 @@
 import java.util.ArrayList;
 
 public class Meal {
-    String ID;
     String Name;
-    Integer Order;
     String Status;
-    String Type;
     Hours Hours;
-    String Notes;
     ArrayList<Station> Stations;
     public void printMenu(ArrayList<String> allergens) {
         System.out.println("Menu: ");

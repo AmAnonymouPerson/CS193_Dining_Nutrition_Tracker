@@ -1,5 +1,3 @@
-import java.util.ArrayList;
-
 public class Nutrient {
     String Name;
     Double Value;
